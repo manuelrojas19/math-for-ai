@@ -8,7 +8,7 @@ They are written for software developers who have not used math for a long time.
 
 | # | Chapter | Topics |
 |---|---|---|
-| 1 | [Functions, Exponents and Logarithms](chapters/01-logs.tex) | Sums and products, exponent and logarithm rules, underflow, log probabilities, loss and perplexity |
+| 1 | [From Exponents to Log Probabilities](chapters/01-exponents-to-log-probabilities.tex) | Functions, sums and products, exponent and logarithm rules, underflow, log probabilities, loss and perplexity |
 
 More chapters will follow, on linear algebra, calculus, and probability and statistics.
 
