@@ -1,0 +1,355 @@
+\chapter{Functions, Exponents and Logarithms}
+
+A language model gives a probability to every piece of text it reads or writes. The probability of a whole answer is a product of hundreds of those numbers, and a computer cannot store the result. This chapter builds the tools that solve the problem: notation for long sums and products, exponents, logarithms, and the rule that turns a product into a sum.
+
+\textbf{When you finish, you can:}
+\begin{itemize}
+  \item read a formula with $\sum$ or $\prod$ and write it as a loop;
+  \item derive the rules of exponents and logarithms instead of memorizing them;
+  \item explain why a product of probabilities becomes exactly 0 on a computer;
+  \item calculate a log probability, an average loss and a perplexity by hand.
+\end{itemize}
+
+\section{Functions}
+
+\begin{definition}{function}
+A function $f$ assigns exactly one output $f(x)$ to every allowed input $x$. The set of allowed inputs is its \textbf{domain}. The set of outputs it can produce is its \textbf{range}.
+\end{definition}
+
+For $f(x) = 2x + 1$, the input 3 gives $f(3) = 2\cdot 3 + 1 = 7$. The notation $2x$ means $2 \cdot x$.
+
+\textbf{Composition} applies one function to the result of another: $g(f(x))$ calculates $f$ first and $g$ second. A neural network is a long composition, with one function for each layer.
+
+\textbf{An inverse} undoes a function. If $f(x) = 2x + 1$, solve $y = 2x + 1$ for $x$:
+\[
+  y - 1 = 2x \quad\Longrightarrow\quad x = \frac{y-1}{2},
+  \qquad\text{so}\qquad f^{-1}(y) = \frac{y-1}{2}.
+\]
+Check: $f^{-1}(7) = 6/2 = 3$, the original input. An inverse exists only when different inputs always give different outputs. For example, $f(x)=x^2$ on all real numbers has no inverse, because $f(2) = f(-2) = 4$.
+
+\begin{warning}
+The $-1$ in $f^{-1}$ is not an exponent. $f^{-1}(x)$ is the inverse function, while $\frac{1}{f(x)}$ is one divided by the output.
+\end{warning}
+
+\section{Sums and products}
+
+\begin{definition}{sum and product}
+For a list $x_1, x_2, \dots, x_n$ with $n$ items:
+\[
+  \sum_{i=1}^{n} x_i = x_1 + x_2 + \dots + x_n
+  \qquad\qquad
+  \prod_{i=1}^{n} x_i = x_1 \cdot x_2 \cdots x_n
+\]
+The index $i$ starts at the value below the symbol and ends at the value above it, included.
+\end{definition}
+
+As code, a sum starts at 0 and a product starts at 1. Those are the values that change nothing: $0 + v = v$ and $1 \cdot v = v$. They are also the results for an empty list.
+
+\subsection{Rules for sums}
+
+Let $c$ be a constant, a number that does not depend on $i$.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Rule & Formula & Why \\ \midrule
+Constant factor & $\sum c\,x_i = c \sum x_i$ & Every term contains $c$ \\
+Splitting & $\sum (x_i + y_i) = \sum x_i + \sum y_i$ & Addition works in any order \\
+Constant term & $\sum_{i=1}^{n} c = n\,c$ & The same number, $n$ times \\ \bottomrule
+\end{tabular}
+\end{center}
+
+A product treats a constant factor differently, because the constant appears once \emph{per item}:
+\[
+  \prod_{i=1}^{n} c\,x_i = c^{\,n} \prod_{i=1}^{n} x_i .
+\]
+
+\begin{example}{the same list, five formulas}
+With $x = [2, 4, 9]$:
+\[
+  \sum x_i = 15,\quad \sum x_i^2 = 4+16+81 = 101,\quad \Bigl(\sum x_i\Bigr)^2 = 225,\quad \prod x_i = 72.
+\]
+The mean, written $\bar{x}$, is $\frac{1}{n}\sum x_i = \frac{15}{3} = 5$.
+\end{example}
+
+\begin{warning}
+$\sum x_i^2$ and $\left(\sum x_i\right)^2$ are different. The first squares each item and then adds. The second adds and then squares once.
+\end{warning}
+
+\subsection{Two indexes}
+
+Two sums in a row are two nested loops. Read them \textbf{from the inside out}: the outer sum fixes one value of $i$, and the inner sum then runs through all its values of $j$. After that, $i$ moves to its next value.
+\[
+  \underbrace{\sum_{i=1}^{2}}_{\text{outer}}\ \underbrace{\sum_{j=1}^{3}}_{\text{inner}} i\,j
+\]
+
+\begin{example}{a double sum, step by step}
+\textbf{Step 1.} Fix $i = 1$ and run $j$ from 1 to 3: $\;1\cdot 1 + 1\cdot 2 + 1\cdot 3 = 6$.
+
+\textbf{Step 2.} Fix $i = 2$ and run $j$ from 1 to 3 again: $\;2\cdot 1 + 2\cdot 2 + 2\cdot 3 = 12$.
+
+\textbf{Step 3.} The outer sum adds the two results: $\;6 + 12 = 18$.
+\end{example}
+
+The same calculation as a table, where $i$ is the row and $j$ is the column:
+
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & $j=1$ & $j=2$ & $j=3$ & Row sum \\ \midrule
+$i=1$ & 1 & 2 & 3 & 6 \\
+$i=2$ & 2 & 4 & 6 & 12 \\ \midrule
+Column sum & 3 & 6 & 9 & \textbf{18} \\ \bottomrule
+\end{tabular}
+\end{center}
+
+The inner sum adds across one row, and the outer sum adds the row results. Adding the columns first gives the same total, $3 + 6 + 9 = 18$, so you can swap the two sums:
+\[
+  \sum_{i=1}^{2}\sum_{j=1}^{3} i\,j = \sum_{j=1}^{3}\sum_{i=1}^{2} i\,j .
+\]
+This simple swap works when the limits of $j$ do not depend on $i$. In $\sum_{i=1}^{3}\sum_{j=1}^{i}$ they do, so swapping also changes the limits.
+
+Matrix formulas use the same form: $A_{ij}$ is the item in row $i$ and column $j$ of a matrix $A$.
+
+\pycheck{01_double_sum}
+
+\subsection{Checking the single sums}
+
+\pycheck{01_sums}
+
+\section{Exponents}
+
+\begin{definition}{power}
+For a positive whole number $n$, $a^n$ is the product of $n$ copies of $a$. The number $a$ is the \textbf{base} and $n$ is the \textbf{exponent}.
+\end{definition}
+
+\subsection{Deriving the rules}
+
+\textbf{Multiplying adds the exponents.} Count the copies of $a$:
+\[
+  a^m \cdot a^n
+  = \underbrace{a\cdots a}_{m}\cdot\underbrace{a\cdots a}_{n}
+  = a^{m+n}.
+\]
+Everything else follows from asking that this rule keeps working for other exponents. Assume $a > 0$.
+
+\begin{itemize}
+  \item \textbf{Zero.} $a^n \cdot a^0$ must equal $a^{n+0} = a^n$, so $a^0 = 1$.
+  \item \textbf{Negative.} $a^n \cdot a^{-n}$ must equal $a^0 = 1$, so $a^{-n} = \frac{1}{a^n}$.
+  \item \textbf{Division.} $\frac{a^m}{a^n} = a^m \cdot a^{-n} = a^{m-n}$.
+  \item \textbf{Power of a power.} $(a^m)^n$ is $n$ copies of $a^m$, so the exponents add $n$ times: $a^{m\,n}$.
+  \item \textbf{Fractions.} $\left(a^{1/2}\right)^2$ must equal $a^{1} = a$, so $a^{1/2} = \sqrt{a}$.
+\end{itemize}
+
+\begin{example}{small probabilities}
+Write $0.001 = 10^{-3}$ and $0.01 = 10^{-2}$. Their product is $10^{-3} \cdot 10^{-2} = 10^{-5} = 0.00001$. Each multiplication by a number below 1 pushes the exponent further down.
+\end{example}
+
+\subsection{The shape of the curve}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm,height=6.2cm,xlabel={$x$},ylabel={$y$},xmin=-3,xmax=3,ymin=0,ymax=8.5,
+  grid=major,grid style={black!10},legend style={at={(0.5,0.96)},anchor=north},legend cell align=left,samples=80,domain=-3:3]
+\addplot[ink,very thick]{2^x};\addlegendentry{$2^x$}
+\addplot[accent,very thick,dashed]{(1/2)^x};\addlegendentry{$(1/2)^x = 2^{-x}$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+Both curves pass through $(0, 1)$, because $a^0 = 1$. Both stay above 0 for every $x$: a power of a positive base can be very small, but it is never 0 or negative. This matters in Section~\ref{sec:underflow}, where the computer stores a 0 that mathematics does not allow.
+
+\begin{warning}
+$2^{-3}$ is $\frac{1}{8}$, not $-8$. The sign of the exponent decides whether the result is above or below 1. It does not change the sign of the result.
+\end{warning}
+
+\section{Logarithms}
+
+An exponent gives the result when you know the power. A logarithm finds the power when you know the result.
+
+\begin{definition}{logarithm}
+For a base $b > 0$ with $b \neq 1$, and a number $y > 0$:
+\[
+  \log_b(y) = x \quad\Longleftrightarrow\quad b^x = y .
+\]
+$\log_b$ is the inverse function of $b^x$, so $\log_b(b^x) = x$ and $b^{\log_b(y)} = y$.
+\end{definition}
+
+For example, $\log_2(8) = 3$ because $2^3 = 8$, and $\log_{10}(0.001) = -3$ because $10^{-3} = 0.001$. The input must be positive, because no power of a positive base gives 0 or a negative number.
+
+\subsection{Deriving the rules}
+
+Let $u = b^m$ and $v = b^n$, which means $m = \log_b u$ and $n = \log_b v$.
+
+\textbf{Product.} $u\,v = b^m b^n = b^{m+n}$. Take the logarithm of both sides:
+\[
+  \boxed{\;\log_b(u\,v) = \log_b(u) + \log_b(v)\;}
+\]
+\textbf{Quotient.} $\frac{u}{v} = b^{m-n}$, so $\log_b\!\left(\frac{u}{v}\right) = \log_b(u) - \log_b(v)$.
+
+\textbf{Power.} $u^k = b^{m k}$, so $\log_b(u^k) = k\,\log_b(u)$.
+
+\textbf{Change of base.} Let $x = \log_b(y)$, so $b^x = y$. Take a logarithm with another base $c$ on both sides and use the power rule: $x \log_c(b) = \log_c(y)$. Therefore
+\[
+  \log_b(y) = \frac{\log_c(y)}{\log_c(b)} .
+\]
+Logarithms in different bases differ only by a constant factor, so changing the base never changes which of two numbers has the larger logarithm (for bases above 1).
+
+Applying the product rule again and again gives the form that machine learning uses most:
+\[
+  \log\left(\prod_{i=1}^{n} x_i\right) = \sum_{i=1}^{n} \log x_i .
+\]
+
+\begin{warning}
+There is no rule for the logarithm of a sum. $\log_2(8+8) = \log_2(16) = 4$, but $\log_2(8) + \log_2(8) = 6$.
+\end{warning}
+
+\subsection{The natural logarithm}
+
+The number $e$ is the limit of $\left(1 + \frac{1}{n}\right)^n$ as $n$ grows, approximately $2.71828$. The logarithm with base $e$ is the \textbf{natural logarithm}, written $\ln$. The function $e^x$ is also written $\exp(x)$.
+
+The base $e$ is the usual choice because of its slope: the slope of $e^x$ at any point equals its own value $e^x$, and the slope of $\ln x$ is $\frac{1}{x}$. Any other base adds a constant factor to both. The chapter on calculus derives this.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm,height=6.2cm,xlabel={$x$},ylabel={$\ln x$},xmin=0,xmax=4,ymin=-5,ymax=2,
+  grid=major,grid style={black!10},samples=200,domain=0.007:4]
+\addplot[ink,very thick]{ln(x)};
+\addplot[accent,only marks,mark=*] coordinates {(0.01,-4.605) (0.1,-2.303) (0.5,-0.693) (1,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+The marked points are the probabilities $0.01$, $0.1$, $0.5$ and $1$. Between 0 and 1 the logarithm is negative, and it falls faster and faster as $x$ approaches 0. A model trained on $-\ln p$ therefore pays a very high cost when it gives a tiny probability to the right answer.
+
+\begin{warning}
+The meaning of a plain $\log$ depends on the source. In Python's \texttt{math.log} and in most machine learning papers it is $\ln$. On many calculators it is $\log_{10}$, and in information theory it is often $\log_2$.
+\end{warning}
+
+\pycheck{01_logs}
+
+\section{Why the product fails on a computer}\label{sec:underflow}
+
+A floating-point number stores a sign, a fraction and an exponent, each with a fixed number of bits. The exponent field sets a smallest positive value. A result too far below it is rounded to 0. This is called \textbf{underflow}.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Format & Smallest positive value & Common use \\ \midrule
+64-bit & $2^{-1074} \approx 4.9\cdot 10^{-324}$ & Python \texttt{float} \\
+32-bit & $2^{-149} \approx 1.4\cdot 10^{-45}$ & Default in PyTorch \\
+16-bit (\texttt{float16}) & $2^{-24} \approx 6.0\cdot 10^{-8}$ & Models on a GPU \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Another 16-bit format, \texttt{bfloat16}, keeps the same exponent size as a 32-bit number. It reaches almost as far down, but with fewer digits of precision.
+
+\begin{example}{500 tokens at probability 0.1}
+The exact product is $0.1^{500} = 10^{-500}$, far below $4.9\cdot 10^{-324}$, so a 64-bit float stores 0. The logarithm of the same quantity is an ordinary number:
+\[
+  \ln\left(0.1^{500}\right) = 500 \ln(0.1) \approx 500 \cdot (-2.302585) \approx -1151.29 .
+\]
+\end{example}
+
+After underflow, two very different texts both have probability 0, and you can no longer tell which is more likely. Logarithms keep the order: if $p > q > 0$ then $\ln p > \ln q$.
+
+\pycheck{01_underflow}
+
+\section{Log probabilities in language models}
+
+A language model splits text into pieces called \textbf{tokens}: $t_1, t_2, \dots, t_n$. For each position it gives the probability of the next token, given the ones before it. The notation $P(A \mid B)$ means ``the probability of $A$ given $B$''. The probability of the whole text is
+\[
+  P(t_1, \dots, t_n) = \prod_{i=1}^{n} P(t_i \mid t_1, \dots, t_{i-1}) .
+\]
+For $i = 1$ there are no earlier tokens, so the first factor is $P(t_1)$. With $p_i$ as a short name for factor number $i$, the log probability of the text is
+\[
+  \ln P = \sum_{i=1}^{n} \ln p_i .
+\]
+
+\subsection{From log probability to loss and perplexity}
+
+Every extra token adds a term that is 0 or negative, so long texts tend to have lower totals. To compare texts of different lengths, divide by the number of tokens, and change the sign so that lower is better:
+\[
+  L = -\frac{1}{n}\sum_{i=1}^{n} \ln p_i .
+\]
+This is the \textbf{average negative log-likelihood}, the loss that training makes smaller. \textbf{Perplexity} converts it back from logarithms:
+\[
+  \text{perplexity} = e^{L} = \left(\prod_{i=1}^{n} p_i\right)^{-1/n} .
+\]
+If a model gives probability $\frac{1}{k}$ to every correct token, its perplexity is exactly $k$. A perplexity of 20 therefore means the same loss as giving equal probability to 20 tokens.
+
+\begin{example}{three tokens}
+Let $p = [0.5,\ 0.2,\ 0.9]$. The logarithms are about $-0.693$, $-1.609$ and $-0.105$, and their sum is $-2.408$.
+\[
+  e^{-2.408} \approx 0.09 = 0.5\cdot 0.2\cdot 0.9,
+  \qquad
+  L = \frac{2.408}{3} \approx 0.803,
+  \qquad
+  e^{0.803} \approx 2.23 .
+\]
+The token with probability $0.2$ causes about two thirds of the loss: $1.609 / 2.408 \approx 0.67$.
+\end{example}
+
+\subsection{Adding probabilities that are stored as logarithms}
+
+Sometimes you need a sum of probabilities but have only their logarithms $z_1, \dots, z_n$. Calculating $\ln \sum e^{z_i}$ directly fails, because each $e^{z_i}$ may underflow. Take out the largest value, $m = \max_i z_i$:
+\[
+  \ln \sum_{i} e^{z_i}
+  = \ln \sum_{i} e^{m}\, e^{z_i - m}
+  = \ln\left(e^{m} \sum_{i} e^{z_i - m}\right)
+  = m + \ln \sum_{i} e^{z_i - m} .
+\]
+The largest term is now $e^0 = 1$, so the sum is at least 1 and its logarithm is safe. This is the \textbf{log-sum-exp} method, and numerical libraries use it for two functions you will meet later: \textbf{softmax}, which turns a list of scores into probabilities that add up to 1, and \textbf{cross-entropy}, the loss calculated from those probabilities.
+
+With $z = [-1000, -1001]$, the direct calculation gives $\ln(0)$, which is undefined. The method gives $-1000 + \ln(1 + e^{-1}) \approx -999.687$.
+
+\pycheck{01_logprob}
+
+\section{Exercises}
+
+Try them on paper first. The answers start on the next page.
+
+\begin{enumerate}
+  \item With $x = [1, 2, 4]$, calculate $\sum 3x_i$ and $\prod 3x_i$.
+  \item Calculate $\sum_{i=1}^{3}\sum_{j=1}^{2} (i + j)$.
+  \item Write $\dfrac{2^5 \cdot 2^{-3}}{2^4}$ as one power of 2 and as a decimal number.
+  \item Between which two whole numbers is $\log_2(10)$? Is it closer to the lower or the higher one? Use $\log_2(8)$, $\log_2(16)$ and the value of $2^{3.5}$ to justify it.
+  \item Simplify $\ln(a^2 b) - \ln(a)$, for $a, b > 0$.
+  \item Text A has log probability $-12$ and text B has $-15$. How many times more likely is A?
+  \item Text A has 4 tokens and log probability $-8$. Text B has 10 tokens and log probability $-15$. Which has the lower perplexity?
+  \item A model gives probability $0.25$ to each of 1{,}000 correct tokens. Find the log probability, the average loss and the perplexity. What does a 64-bit float store for the product?
+  \item Someone suggests avoiding underflow by multiplying every probability by 10. Why is this not a general solution?
+  \item Use log-sum-exp by hand on $z = [-500, -500]$.
+\end{enumerate}
+
+\clearpage
+\section{Answers}
+
+\begin{enumerate}
+  \item $\sum 3x_i = 3\cdot 7 = 21$. $\prod 3x_i = 3^3 \cdot 8 = 216$. The constant leaves the product once per item.
+  \item For $i = 1, 2, 3$ the inner sums are $2+3 = 5$, $3+4 = 7$ and $4+5 = 9$. The total is $21$.
+  \item $2^{5-3-4} = 2^{-2} = 0.25$.
+  \item Between 3 and 4, because $8 < 10 < 16$. Since $2^{3.5} = 8\sqrt{2} \approx 11.3$ is larger than 10, the exponent is below $3.5$, so it is closer to 3. The value is about $3.32$.
+  \item $2\ln a + \ln b - \ln a = \ln a + \ln b = \ln(ab)$.
+  \item The ratio is $e^{-12-(-15)} = e^{3} \approx 20.1$ times.
+  \item A: $L = 8/4 = 2$, perplexity $e^2 \approx 7.39$. B: $L = 15/10 = 1.5$, perplexity $e^{1.5} \approx 4.48$. B is lower, although its total log probability is worse.
+  \item $\ln P = 1000 \ln(0.25) \approx -1386.29$. The loss is $L = \ln 4 \approx 1.386$ and the perplexity is $e^{\ln 4} = 4$. The product is $4^{-1000} \approx 10^{-602}$, so a 64-bit float stores 0.
+  \item The factor needed depends on the probabilities and the length. If most probabilities are above $0.1$, the scaled product grows and can overflow instead. You must also remember the factor $10^n$ to recover the true value, and keeping track of that exponent is what a logarithm already does.
+  \item $m = -500$, so the result is $-500 + \ln(e^0 + e^0) = -500 + \ln 2 \approx -499.307$.
+\end{enumerate}
+
+\section{Summary}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Idea & Formula & Use in AI \\ \midrule
+Product of powers & $a^m a^n = a^{m+n}$ & Source of the logarithm rules \\[2pt]
+Logarithm & $\log_b y = x \Leftrightarrow b^x = y$ & Undoes the exponential \\[2pt]
+Product to sum & $\ln \prod x_i = \sum \ln x_i$ & Log probability of a text \\[2pt]
+Average loss & $L = -\frac{1}{n}\sum \ln p_i$ & What training makes smaller \\[2pt]
+Perplexity & $e^{L}$ & Comparing language models \\[2pt]
+Log-sum-exp & $m + \ln \sum e^{z_i - m}$ & Adding probabilities safely \\ \bottomrule
+\end{tabular}
+\end{center}
